@@ -1,0 +1,873 @@
+{% extends "base.html" %}
+{% block title %}Debug / Système de tri intelligent{% endblock %}
+
+{% block head %}
+<style>
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    min-width: 0;
+    padding: 15px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .stat-label {
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .stat-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .stat-value.good { color: var(--good); }
+  .stat-value.bad { color: var(--bad); }
+  .stat-value.warn { color: var(--warn); }
+  .stat-value.neutral { color: var(--ink); }
+  .stat-meta { min-height: 16px; margin-top: 7px; color: var(--muted); font-size: 11.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  .debug-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .serial-card, .runtime-card { display: flex; flex-direction: column; min-height: 0; }
+  .log-panel {
+    max-height: 460px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .log-row {
+    display: grid;
+    grid-template-columns: 68px 58px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 9px;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--line);
+  }
+  .log-row:last-child { border-bottom: 0; }
+  .log-time {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .log-tag {
+    padding: 2px 4px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .log-tag.nrf { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+  .log-tag.chunk { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+  .log-tag.file { color: var(--good); background: var(--good-soft); border-color: transparent; }
+  .log-tag.sys { color: var(--ink-soft); background: var(--surface-3); border-color: transparent; }
+  .log-tag.err { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+  .log-text {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .error-box {
+    margin-top: auto;
+    padding: 12px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .error-box.active { border-color: transparent; background: var(--bad-soft); }
+  .error-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .error-box.active .error-label { color: var(--bad); }
+  .error-box p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .runtime-card .kv { margin-top: -2px; }
+  .section-card { margin-top: 18px; }
+  .nrf-stream { display: flex; flex-direction: column; max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .nrf-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .nrf-row:last-child { border-bottom: 0; }
+  .nrf-row:hover { background: var(--surface-2); }
+  .nrf-time { color: var(--muted); font-family: var(--font-mono); font-size: 10px; white-space: nowrap; }
+  .nrf-msg { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .file-name { font-family: var(--font-mono); font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+  .file-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 5px; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; }
+  .det-primary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .det-temp { font-family: var(--font-mono); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .det-verdict { margin-top: 5px; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .preview { margin-top: 16px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .preview[hidden] { display: none; }
+  .preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 13px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .preview-title { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; overflow-wrap: anywhere; }
+  .preview-meta { margin-top: 4px; color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; }
+  .preview-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .preview-body > div { min-width: 0; }
+  .preview-body > div + div { border-left: 1px solid var(--line); }
+  .preview-label {
+    padding: 8px 13px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .preview pre {
+    max-height: 330px;
+    margin: 0;
+    padding: 13px;
+    overflow: auto;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .protocol { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .proto-item { padding: 12px 13px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+  .proto-item code {
+    display: block;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .proto-item p { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .tx-card { margin-bottom: 18px; }
+  .tx-form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .tx-form:focus-within { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .tx-prefix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 13px;
+    border-right: 1px solid var(--line);
+    background: var(--surface-3);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+  }
+  .tx-input {
+    min-width: 0;
+    padding: 12px 13px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.01em;
+  }
+  .tx-input:focus { outline: none; }
+  .tx-input::placeholder { color: var(--muted); opacity: 0.65; }
+  .tx-form .btn { border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+  .tx-form .btn:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+  .tx-form .btn.primary:disabled { background: var(--surface-3); border-color: transparent; color: var(--muted); opacity: 1; }
+  .tx-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .tx-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tx-preset-label {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  .tx-preset {
+    appearance: none;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tx-preset:hover { color: var(--ink); border-color: var(--line-strong); }
+  .tx-feedback {
+    min-height: 15px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .tx-feedback.ok { color: var(--good); }
+  .tx-feedback.err { color: var(--bad); }
+  @media (max-width: 1000px) {
+    .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .debug-grid { grid-template-columns: 1fr; }
+    .runtime-card { min-height: 0; }
+    .error-box { margin-top: 16px; }
+  }
+  @media (max-width: 680px) {
+    .status-grid { grid-template-columns: 1fr; }
+    .preview-body { grid-template-columns: 1fr; }
+    .preview-body > div + div { border-left: 0; border-top: 1px solid var(--line); }
+    .log-row { grid-template-columns: 56px 50px minmax(0, 1fr); gap: 7px; }
+    .tx-form { grid-template-columns: auto minmax(0, 1fr); }
+    .tx-form .btn { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); padding: 11px 13px; }
+    .tx-foot { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Diagnostics</div>
+    <h1>Debug console</h1>
+    <p class="lede">Raw serial traffic, radio frames and stored files. Protocol checks live here so the detection board stays focused.</p>
+  </div>
+  <div class="head-tools">
+    <button class="btn" id="refreshBtn" type="button">Refresh</button>
+    <button class="btn" id="pauseBtn" type="button" aria-pressed="false">Pause stream</button>
+  </div>
+</header>
+
+<section class="status-grid">
+  <article class="stat-card">
+    <div class="stat-label">Serial link</div>
+    <div class="stat-value neutral" id="dbgSerialValue">--</div>
+    <div class="stat-meta" id="dbgSerialMeta">Waiting for the bridge.</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">SD card</div>
+    <div class="stat-value neutral" id="dbgSdValue">--</div>
+    <div class="stat-meta" id="dbgSdMeta">No snapshot yet.</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">NRF radio</div>
+    <div class="stat-value neutral" id="dbgNrfValue">--</div>
+    <div class="stat-meta" id="dbgNrfMeta">No frames yet.</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">System</div>
+    <div class="stat-value neutral" id="dbgSystemValue">--</div>
+    <div class="stat-meta" id="dbgSystemMeta">No startup line yet.</div>
+  </article>
+</section>
+
+<section class="card tx-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Send test frame</h2>
+      <p class="card-sub">Writes one line to the serial port. The receiver processes it like a radio frame, echoes it back as <span class="mono">NRF|</span>, and saves it to the SD card.</p>
+    </div>
+    <span class="badge bad" id="txState">Serial offline</span>
+  </div>
+  <form class="tx-form" id="txForm" autocomplete="off" novalidate>
+    <span class="tx-prefix mono" aria-hidden="true">TX</span>
+    <input class="tx-input" id="txInput" name="frame" type="text" maxlength="32" spellcheck="false"
+      placeholder="&lt;43,27.0,VERT,CONFORME&gt;" aria-label="Frame to send over serial" />
+    <button class="btn primary" id="txSend" type="submit" disabled>Send frame</button>
+  </form>
+  <div class="tx-foot">
+    <div class="tx-presets" id="txPresets" role="group" aria-label="Fill with a sample frame">
+      <span class="tx-preset-label">Samples</span>
+      <button type="button" class="tx-preset" data-sample="good">Conforme</button>
+      <button type="button" class="tx-preset" data-sample="bad">Non conforme</button>
+    </div>
+    <span class="tx-feedback" id="txFeedback" role="status" aria-live="polite">Type a frame or load a sample, then send.</span>
+  </div>
+</section>
+
+<section class="debug-grid">
+  <article class="card serial-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Serial monitor</h2>
+        <p class="card-sub">Newest line first. CHUNK payloads are collapsed to a byte count.</p>
+      </div>
+      <div class="card-tools">
+        <span class="badge neutral" id="serialCount">0 lines</span>
+        <span class="badge good" id="streamState">Live</span>
+      </div>
+    </div>
+    <div class="log-panel" id="serialLog"></div>
+    <div class="empty" id="serialEmpty">No serial traffic yet. Start the Arduino after the Flask bridge is running.</div>
+  </article>
+
+  <aside class="card runtime-card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Runtime</h2>
+        <p class="card-sub">Bridge and protocol state.</p>
+      </div>
+    </div>
+    <div class="kv">
+      <div class="k">Serial port</div><div class="v" id="dPort">--</div>
+      <div class="k">Baud rate</div><div class="v" id="dBaud">--</div>
+      <div class="k">System start</div><div class="v" id="dStarted">--</div>
+      <div class="k">Last SD begin</div><div class="v" id="dSdBegin">--</div>
+      <div class="k">Last SD end</div><div class="v" id="dSdEnd">--</div>
+      <div class="k">Last NRF frame</div><div class="v" id="dLastNrf">--</div>
+      <div class="k">Detections kept</div><div class="v" id="dDetections">--</div>
+      <div class="k">Storage folder</div><div class="v" id="dStorage">--</div>
+      <div class="k">Server time</div><div class="v" id="dServer">--</div>
+    </div>
+    <div class="error-box" id="errorBox">
+      <span class="error-label">Last error</span>
+      <p id="dError">No errors.</p>
+    </div>
+  </aside>
+</section>
+
+<section class="card section-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">NRF frames</h2>
+      <p class="card-sub">Raw radio payloads as forwarded by the receiver.</p>
+    </div>
+    <span class="badge neutral" id="nrfCount">0 frames</span>
+  </div>
+  <div class="nrf-stream" id="nrfStream"></div>
+  <div class="empty" id="nrfEmpty">No NRF frames received yet.</div>
+</section>
+
+<section class="card section-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Stored files</h2>
+      <p class="card-sub">Snapshots written to the local storage folder, with the last frame detected in each.</p>
+    </div>
+    <div class="card-tools">
+      <span class="badge neutral" id="fileCount">0 files</span>
+      <span class="badge neutral" id="lastSnapshot">No snapshot</span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>File</th><th>Size</th><th>Detection</th><th>Updated</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="filesBody"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="filesEmpty">No files stored yet.</div>
+
+  <div class="preview" id="previewPanel" hidden>
+    <div class="preview-head">
+      <div>
+        <div class="preview-title" id="previewName">--</div>
+        <div class="preview-meta" id="previewMeta">--</div>
+      </div>
+      <button class="btn small" id="previewClose" type="button">Close preview</button>
+    </div>
+    <div class="preview-body">
+      <div>
+        <div class="preview-label">Raw content</div>
+        <pre id="previewContent"></pre>
+      </div>
+      <div>
+        <div class="preview-label">Detected fields</div>
+        <pre id="previewParsed"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card section-card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Protocol reference</h2>
+      <p class="card-sub">Lines the bridge expects on the serial port.</p>
+    </div>
+    <span class="badge neutral">115200 baud</span>
+  </div>
+  <div class="protocol">
+    <div class="proto-item">
+      <code>NRF|&lt;id,temperature,color,status&gt;</code>
+      <p>Detection frame echoed by the receiver. Example: <span class="mono">&lt;43,27.0,VERT,CONFORME&gt;</span>. The injector above sends the bare frame.</p>
+    </div>
+    <div class="proto-item">
+      <code>FILE|name|size</code>
+      <p>Opens a new snapshot file and declares the expected byte count.</p>
+    </div>
+    <div class="proto-item">
+      <code>CHUNK|hex</code>
+      <p>Appends decoded bytes to the open file. Collapsed in the serial monitor.</p>
+    </div>
+    <div class="proto-item">
+      <code>SD_READY / SD_ERROR</code>
+      <p>SD card initialisation result, reported once at startup.</p>
+    </div>
+    <div class="proto-item">
+      <code>NRF_READY / NRF_ERROR</code>
+      <p>Radio initialisation result, reported once at startup.</p>
+    </div>
+    <div class="proto-item">
+      <code>FILE_END / SD_END</code>
+      <p>Closes the current file. The bridge then parses its last detection frame.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var state = { data: null, paused: false };
+    var sending = false;
+    var lastSerialSig = '';
+    var lastNrfSig = '';
+    var lastFilesSig = '';
+    var $ = function (id) { return document.getElementById(id); };
+
+    var FILE_STATUS = {
+      stored: ['neutral', 'On disk'],
+      complete: ['good', 'Complete'],
+      receiving: ['warn', 'Receiving'],
+      interrupted: ['bad', 'Interrupted'],
+      pending: ['neutral', 'Pending']
+    };
+
+    function parseTemp(value) {
+      var number = Number.parseFloat(String(value === null || value === undefined ? '' : value).replace(',', '.'));
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function tempText(value) {
+      var number = parseTemp(value);
+      return number === null ? '--' : number.toFixed(1).replace(/\.0$/, '') + '\u00B0';
+    }
+
+    function titleCase(value) {
+      return String(value || '').toLowerCase().replace(/_/g, ' ').replace(/(^|\s)\S/g, function (char) { return char.toUpperCase(); });
+    }
+
+    function statusInfo(status) {
+      var raw = String(status || '').trim();
+      if (!raw) return { label: 'No verdict', tone: 'neutral', raw: null };
+      var normalized = raw.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (['CONFORME', 'CONFORM', 'OK', 'PASS', 'VALID'].indexOf(normalized) !== -1) {
+        return { label: titleCase(raw), tone: 'good', raw: raw };
+      }
+      if (normalized.indexOf('NON') !== -1 || ['FAIL', 'ECHEC', 'ERROR', 'DEFAUT', 'DEFECTUEUX'].indexOf(normalized) !== -1) {
+        return { label: titleCase(raw), tone: 'bad', raw: raw };
+      }
+      return { label: titleCase(raw), tone: 'neutral', raw: raw };
+    }
+
+    var COLOR_MAP = {
+      VERT: '#1f8a4c', VERTE: '#1f8a4c', GREEN: '#1f8a4c',
+      ROUGE: '#c63a2e', RED: '#c63a2e',
+      BLEU: '#2f63d9', BLUE: '#2f63d9',
+      JAUNE: '#c99a00', YELLOW: '#c99a00',
+      ORANGE: '#d06a1c',
+      BLANC: '#f3f0e6', WHITE: '#f3f0e6',
+      NOIR: '#171a1c', BLACK: '#171a1c',
+      GRIS: '#8b9094', GRAY: '#8b9094', GREY: '#8b9094',
+      INCONNU: '#8b9094', INCONNUE: '#8b9094'
+    };
+
+    function colourHex(value) {
+      var raw = String(value || '').trim();
+      if (!raw) return null;
+      var known = COLOR_MAP[raw.toUpperCase()];
+      if (known) return known;
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return raw;
+      if (/^[a-z]+$/i.test(raw)) {
+        var probe = document.createElement('span').style;
+        probe.color = '';
+        probe.color = raw;
+        return probe.color ? raw : null;
+      }
+      return null;
+    }
+
+    function colourName(detection) {
+      var raw = detection && (detection.color_display || detection.color);
+      return raw ? titleCase(raw) : '--';
+    }
+
+    function shortTime(value) {
+      var raw = String(value || '');
+      return raw.length >= 19 ? raw.slice(11) : raw;
+    }
+
+    function setStat(id, text, tone) {
+      var element = $(id);
+      element.textContent = text;
+      element.className = 'stat-value ' + (tone || 'neutral');
+    }
+
+    function sign(value) {
+      if (value === true) return ['Ready', 'good'];
+      if (value === false) return ['Error', 'bad'];
+      return ['Unknown', 'neutral'];
+    }
+
+    function classify(line) {
+      var value = String(line || '');
+      if (value.indexOf('NRF|') === 0) return ['NRF', 'nrf'];
+      if (value.indexOf('CHUNK|') === 0) return ['CHUNK', 'chunk'];
+      if (value.indexOf('FILE|') === 0) return ['FILE', 'file'];
+      if (value.indexOf('SD_') === 0 || value.indexOf('NRF_') === 0 || value === 'SYSTEM_START' || value === 'FILE_END') return ['SYS', 'sys'];
+      if (/ERROR|FAIL/i.test(value)) return ['ERR', 'err'];
+      return ['RAW', 'raw'];
+    }
+
+    function renderStatus(data) {
+      var serial = data.connected ? ['Online', 'good'] : ['Offline', 'bad'];
+      setStat('dbgSerialValue', serial[0], serial[1]);
+      $('dbgSerialMeta').textContent = data.port ? data.port + ' / ' + (data.baud || '--') + ' baud' : 'No port reported by the bridge.';
+
+      var sd = sign(data.sd_ready);
+      setStat('dbgSdValue', sd[0], sd[1]);
+      $('dbgSdMeta').textContent = data.last_sd_end
+        ? 'Last snapshot ended ' + data.last_sd_end
+        : (data.last_sd_begin ? 'Snapshot started ' + data.last_sd_begin : 'No snapshot yet.');
+
+      var nrf = sign(data.nrf_ready);
+      setStat('dbgNrfValue', nrf[0], nrf[1]);
+      $('dbgNrfMeta').textContent = data.last_nrf_message ? 'Last frame ' + data.last_nrf_message : 'No frames yet.';
+
+      if (data.system_started === true) setStat('dbgSystemValue', 'Started', 'good');
+      else if (data.system_started === false) setStat('dbgSystemValue', 'Not started', 'neutral');
+      else setStat('dbgSystemValue', 'Unknown', 'neutral');
+      $('dbgSystemMeta').textContent = (data.detection_count || 0) + ' detections / ' + (data.nrf_count || 0) + ' NRF frames';
+
+      $('dPort').textContent = data.port || '--';
+      $('dBaud').textContent = data.baud ? String(data.baud) : '--';
+      $('dStarted').textContent = data.system_started === true ? 'Yes' : data.system_started === false ? 'No' : 'Unknown';
+      $('dSdBegin').textContent = data.last_sd_begin || '--';
+      $('dSdEnd').textContent = data.last_sd_end || '--';
+      $('dLastNrf').textContent = data.last_nrf_message || '--';
+      $('dDetections').textContent = String(data.detection_count || 0);
+      $('dStorage').textContent = data.storage_dir || '--';
+      $('dServer').textContent = data.server_time || '--';
+
+      var errorBox = $('errorBox');
+      $('dError').textContent = data.last_error || 'No errors.';
+      errorBox.classList.toggle('active', !!data.last_error);
+    }
+
+    function renderSerial(log) {
+      $('serialCount').textContent = log.length + (log.length === 1 ? ' line' : ' lines');
+      var signature = log.length + ':' + (log[0] ? log[0].time + log[0].line : '');
+      if (signature === lastSerialSig) return;
+      lastSerialSig = signature;
+
+      var list = $('serialLog');
+      var empty = $('serialEmpty');
+      if (!log.length) {
+        list.style.display = 'none';
+        empty.style.display = '';
+        return;
+      }
+      list.style.display = '';
+      empty.style.display = 'none';
+      list.innerHTML = log.map(function (entry) {
+        var tag = classify(entry.line);
+        return '<div class="log-row">'
+          + '<span class="log-time">' + window.esc(shortTime(entry.time)) + '</span>'
+          + '<span class="log-tag ' + tag[1] + '">' + tag[0] + '</span>'
+          + '<span class="log-text">' + window.esc(entry.line) + '</span>'
+          + '</div>';
+      }).join('');
+    }
+
+    function renderNrf(messages) {
+      $('nrfCount').textContent = messages.length + (messages.length === 1 ? ' frame' : ' frames');
+      var signature = messages.length + ':' + (messages[0] ? messages[0].time + messages[0].message : '');
+      if (signature === lastNrfSig) return;
+      lastNrfSig = signature;
+
+      var list = $('nrfStream');
+      var empty = $('nrfEmpty');
+      if (!messages.length) {
+        list.style.display = 'none';
+        empty.style.display = '';
+        return;
+      }
+      list.style.display = '';
+      empty.style.display = 'none';
+      list.innerHTML = messages.slice(0, 100).map(function (message) {
+        return '<div class="nrf-row">'
+          + '<span class="nrf-time">' + window.esc(shortTime(message.time)) + '</span>'
+          + '<span class="nrf-msg">' + window.esc(message.message) + '</span>'
+          + '</div>';
+      }).join('');
+    }
+
+    function fileStatus(status) {
+      return FILE_STATUS[status] || ['neutral', status || 'Unknown'];
+    }
+
+    function renderFiles(files) {
+      $('fileCount').textContent = files.length + (files.length === 1 ? ' file' : ' files');
+      $('lastSnapshot').textContent = state.data.last_sd_end ? 'Last snapshot ' + state.data.last_sd_end : 'No snapshot';
+
+      var signature = files.map(function (file) {
+        var detected = file.detection ? file.detection.time + file.detection.temperature + file.detection.color + file.detection.status : '';
+        return [file.name, file.status, file.updated_at, file.size, detected].join('|');
+      }).join(';');
+      if (signature === lastFilesSig) return;
+      lastFilesSig = signature;
+
+      var body = $('filesBody');
+      var empty = $('filesEmpty');
+      var table = body.closest('.table-wrap');
+      if (!files.length) {
+        body.innerHTML = '';
+        table.style.display = 'none';
+        empty.style.display = '';
+        return;
+      }
+      table.style.display = '';
+      empty.style.display = 'none';
+
+      body.innerHTML = files.map(function (file) {
+        var stored = fileStatus(file.status);
+        var detection = file.detection;
+        var verdict = detection ? statusInfo(detection.status) : null;
+        var hex = detection ? colourHex(detection.color_display || detection.color) : null;
+        var detectionCell = detection
+          ? '<div class="det-primary"><span class="det-temp">' + window.esc(tempText(detection.temperature)) + '</span>'
+            + '<span class="colour"><span class="swatch" style="background:' + (hex || 'var(--surface-2)') + '"></span>' + window.esc(colourName(detection)) + '</span></div>'
+            + '<div class="det-verdict"><span class="status ' + verdict.tone + '">' + window.esc(verdict.label) + '</span></div>'
+          : '<span class="muted">No frame detected</span>';
+
+        return '<tr>'
+          + '<td><div class="file-name">' + window.esc(file.name) + '</div>'
+          + '<div class="file-meta"><span class="badge ' + stored[0] + '">' + window.esc(stored[1]) + '</span>'
+          + '<span>' + window.esc(window.fmtBytes(file.bytes_received)) + ' received</span></div></td>'
+          + '<td class="mono muted">' + window.esc(window.fmtBytes(file.size)) + '</td>'
+          + '<td>' + detectionCell + '</td>'
+          + '<td class="mono muted" style="white-space:nowrap;">' + window.esc(file.updated_at || '--') + '</td>'
+          + '<td><div class="actions">'
+          + '<button class="btn small" type="button" data-inspect="' + window.esc(file.name) + '">Inspect</button>'
+          + (file.download_url ? '<a class="btn small" href="' + window.esc(file.download_url) + '" download>Download</a>' : '')
+          + '</div></td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    function render() {
+      var data = state.data;
+      if (!data) return;
+      renderStatus(data);
+      renderTxState();
+      $('streamState').textContent = state.paused ? 'Paused' : 'Live';
+      $('streamState').className = 'badge ' + (state.paused ? 'warn' : 'good');
+      if (!state.paused) {
+        renderSerial(Array.isArray(data.serial_log) ? data.serial_log : []);
+        renderNrf(Array.isArray(data.nrf_messages) ? data.nrf_messages : []);
+      }
+      renderFiles(Array.isArray(data.files) ? data.files : []);
+    }
+
+    function serialOnline() {
+      return !!(state.data && state.data.connected);
+    }
+
+    function renderTxState() {
+      var onlineNow = serialOnline();
+      var badge = $('txState');
+      badge.textContent = onlineNow ? 'Port ' + (state.data.port || 'open') : 'Serial offline';
+      badge.className = 'badge ' + (onlineNow ? 'good' : 'bad');
+      $('txSend').disabled = !onlineNow || sending;
+    }
+
+    function setTxFeedback(text, tone) {
+      var element = $('txFeedback');
+      element.textContent = text;
+      element.className = 'tx-feedback' + (tone ? ' ' + tone : '');
+    }
+
+    function sampleFrame(compliant) {
+      var id = 100 + Math.floor(Math.random() * 900);
+      var temperature = (24 + Math.random() * 7).toFixed(1);
+      return '<' + id + ',' + temperature + ',' + (compliant ? 'VERT' : 'ROUGE') + ','
+        + (compliant ? 'CONFORME' : 'NON_CONFORME') + '>';
+    }
+
+    async function sendFrame(raw) {
+      if (sending) return;
+      var frame = String(raw || '').trim();
+      sending = true;
+      renderTxState();
+      setTxFeedback('Sending ' + (frame || 'empty frame') + ' ...');
+      try {
+        var response = await fetch('/api/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ frame: frame })
+        });
+        var data = await response.json().catch(function () { return {}; });
+        if (!response.ok || !data.ok) throw new Error(data.error || 'HTTP ' + response.status);
+        setTxFeedback('Sent to ' + (data.port || 'serial port') + ' at ' + (data.sent_at || '--'), 'ok');
+        setTimeout(loadDebug, 400);
+      } catch (error) {
+        setTxFeedback(error.message, 'err');
+      } finally {
+        sending = false;
+        renderTxState();
+      }
+    }
+
+    async function inspectFile(name) {
+      var panel = $('previewPanel');
+      panel.hidden = false;
+      $('previewName').textContent = name;
+      $('previewMeta').textContent = 'Loading...';
+      $('previewContent').textContent = '';
+      $('previewParsed').textContent = '';
+
+      try {
+        var response = await fetch('/api/file/' + encodeURIComponent(name), { cache: 'no-store' });
+        var data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
+        $('previewName').textContent = data.name || name;
+        $('previewMeta').textContent = window.fmtBytes(data.size) + ' / updated ' + (data.updated_at || '--')
+          + (data.truncated ? ' / preview truncated' : '');
+        $('previewContent').textContent = (data.content || '(empty file)') + (data.truncated ? '\n\n[Preview truncated]' : '');
+        var parsed = data.parsed || {};
+        var keys = Object.keys(parsed);
+        $('previewParsed').textContent = keys.length
+          ? keys.map(function (key) {
+              var value = parsed[key];
+              return key + ': ' + (typeof value === 'object' ? JSON.stringify(value) : value);
+            }).join('\n')
+          : 'No fields detected';
+      } catch (error) {
+        $('previewMeta').textContent = 'Could not load file';
+        $('previewContent').textContent = error.message;
+      }
+    }
+
+    async function loadDebug() {
+      if (document.hidden) return;
+      try {
+        var response = await fetch('/api/debug', { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        state.data = await response.json();
+        render();
+      } catch (error) {
+        $('dError').textContent = 'Dashboard cannot reach the Flask API: ' + error.message;
+        $('errorBox').classList.add('active');
+        $('streamState').textContent = 'No signal';
+        $('streamState').className = 'badge bad';
+      }
+    }
+
+    $('refreshBtn').addEventListener('click', function () {
+      loadDebug();
+      window.Bus.refresh();
+    });
+
+    $('pauseBtn').addEventListener('click', function () {
+      state.paused = !state.paused;
+      $('pauseBtn').setAttribute('aria-pressed', String(state.paused));
+      $('pauseBtn').textContent = state.paused ? 'Resume stream' : 'Pause stream';
+      if (!state.paused && state.data) {
+        lastSerialSig = '';
+        lastNrfSig = '';
+      }
+      render();
+    });
+
+    $('txForm').addEventListener('submit', function (event) {
+      event.preventDefault();
+      sendFrame($('txInput').value);
+    });
+
+    $('txPresets').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-sample]');
+      if (!button) return;
+      $('txInput').value = sampleFrame(button.dataset.sample === 'good');
+      $('txInput').focus();
+      setTxFeedback('Sample loaded. Press Send frame to write it to the port.');
+    });
+
+    var filesBody = $('filesBody');
+    filesBody.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-inspect]');
+      if (button) inspectFile(button.dataset.inspect);
+    });
+
+    $('previewClose').addEventListener('click', function () {
+      $('previewPanel').hidden = true;
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') $('previewPanel').hidden = true;
+    });
+
+    loadDebug();
+    setInterval(loadDebug, 1500);
+  })();
+</script>
+{% endblock %}

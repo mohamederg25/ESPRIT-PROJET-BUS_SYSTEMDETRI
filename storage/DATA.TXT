@@ -1,0 +1,136 @@
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+Carte 2 demarree
+--- Nouvelle session ---
+Cycle:1, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:2, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:3, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:4, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:5, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:6, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:7, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:8, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:10, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:11, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:12, Temperature:25.õ, Couleur:VERT, Etat:CNFORME
+Cycle:13, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:15, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:17, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:18, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+Cycle:19, Temperature:25.5, Couleur:VERT, Etat:CONFORME
+
+--- Nouvelle session ---
+
+--- Nouvelle session ---
+Cycle: 1, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+
+--- Nouvelle session ---
+Cycle: 141, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 143, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 144, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 145, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 146, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 147, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 148, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 149, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 150, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 151, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 152, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 153, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 154, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 155, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 156, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 157, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 158, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 159, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 160, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 161, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 162, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 163, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 164, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 165, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 166, Temperature: 25.0, Couleur: ROUGE, Etat: CONFORME
+Cycle: 167, Temperature: 25.0, Couleur: ROUGE, Etat: CONFORME
+Cycle: 168, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 169, Temperature: 25.0, Couleur: ROUGE, Etat: CONFORME
+Cycle: 170, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 171, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 172, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 173, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 174, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 175, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 176, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 177, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 178, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 179, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 180, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 181, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 182, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 183, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 184, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 185, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 186, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 187, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 188, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 189, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 190, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 191, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 192, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 193, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 194, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 195, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 196, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+
+--- Nouvelle session ---
+Cycle: 214, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 219, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 220, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 221, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 222, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 223, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 224, Temperature: 25.0, Couleur: INCONNUE, Etat: NON_CONFORME
+Cycle: 225, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 226, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 227, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 228, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 229, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 230, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 231, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 232, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 233, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 234, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 235, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 236, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 237, Temperature: 25.5, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 238, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+
+--- Nouvelle session ---
+Cycle: 1, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 8, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+Cycle: 9, Temperature: 25.5, Couleur: VERT, Etat: CONFORME
+Cycle: 10, Temperature: 25.0, Couleur: ROUGE, Etat: CONFORME
+Cycle: 11, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 12, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 13, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 14, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 15, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 16, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 17, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 18, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 19, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 20, Temperature: 25.0, Couleur: BLEU, Etat: NON_CONFORME
+Cycle: 21, Temperature: 25.0, Couleur: VERT, Etat: CONFORME
+
+--- Nouvelle session ---

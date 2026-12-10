@@ -1,0 +1,1157 @@
+﻿{% extends "base.html" %}
+{% block title %}Système de tri intelligent / Bus Telemetry{% endblock %}
+
+{% block head %}
+<style>
+  .hero-band {
+    position: relative;
+    margin-bottom: 22px;
+    padding: 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background:
+      radial-gradient(ellipse 60% 80% at 100% 0%, rgba(29, 78, 216, 0.10), transparent 60%),
+      radial-gradient(ellipse 40% 60% at 0% 100%, rgba(24, 122, 73, 0.08), transparent 60%),
+      var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  html[data-theme="dark"] .hero-band {
+    background:
+      radial-gradient(ellipse 60% 80% at 100% 0%, rgba(139, 166, 255, 0.10), transparent 60%),
+      radial-gradient(ellipse 40% 60% at 0% 100%, rgba(95, 211, 153, 0.07), transparent 60%),
+      var(--surface);
+  }
+  .hero-band .page-head { margin-bottom: 0; }
+  .hero-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .kpi {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    backdrop-filter: blur(4px);
+  }
+  .kpi-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .kpi-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+  .kpi-dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+  .kpi-dot.bad { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+  .kpi-dot.accent { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .kpi-dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .kpi-value.good { color: var(--good); }
+  .kpi-value.bad { color: var(--bad); }
+  .kpi-value small { margin-left: 3px; font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  .kpi-meta { margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.4; min-height: 15px; }
+
+  .overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+  .readout {
+    --signal: #8b9298;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 388px;
+    padding: 22px;
+    overflow: hidden;
+    border: 1px solid var(--hero-bg);
+    border-radius: var(--radius);
+    background: var(--hero-bg);
+    color: var(--hero-ink);
+    box-shadow: 0 32px 60px -48px rgba(0, 0, 0, 0.75);
+  }
+  .readout[data-tone="good"] { --signal: #43c98a; }
+  .readout[data-tone="bad"] { --signal: #ff7a6b; }
+  .readout[data-tone="neutral"] { --signal: #8b9298; }
+  html[data-theme="dark"] .readout[data-tone="good"] { --signal: #118a4f; }
+  html[data-theme="dark"] .readout[data-tone="bad"] { --signal: #c4362c; }
+  html[data-theme="dark"] .readout[data-tone="neutral"] { --signal: #6b7075; }
+  .readout::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: var(--signal);
+    transition: background 0.25s;
+  }
+  .readout::after {
+    content: "";
+    position: absolute;
+    top: -120px;
+    right: -80px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--signal) 0%, transparent 70%);
+    opacity: 0.12;
+    pointer-events: none;
+    transition: background 0.25s;
+  }
+  .readout-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kicker {
+    color: var(--hero-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .live-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 9px;
+    border: 1px solid var(--hero-line);
+    border-radius: 999px;
+    color: var(--hero-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  .live-state[data-state="live"] { color: #43c98a; border-color: currentColor; }
+  html[data-theme="dark"] .live-state[data-state="live"] { color: #0f7a46; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .live-state[data-state="live"] .live-dot { animation: blip 1.7s infinite; }
+  @keyframes blip {
+    0% { box-shadow: 0 0 0 0 rgba(67, 201, 138, 0.55); }
+    70% { box-shadow: 0 0 0 7px rgba(67, 201, 138, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(67, 201, 138, 0); }
+  }
+  .verdict-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .verdict {
+    margin: 0;
+    color: var(--signal);
+    font-size: clamp(40px, 5.2vw, 64px);
+    font-weight: 600;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+    transition: color 0.25s;
+  }
+  .verdict-sub {
+    max-width: 470px;
+    margin: 0 0 22px;
+    color: var(--hero-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .frame-chip {
+    margin-bottom: 6px;
+    padding: 5px 8px;
+    border: 1px solid var(--hero-line);
+    border-radius: 4px;
+    color: var(--hero-muted);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .readout-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    margin-top: auto;
+    overflow: hidden;
+    border: 1px solid var(--hero-line);
+    border-radius: 8px;
+    background: var(--hero-line);
+  }
+  .rmetric { min-width: 0; padding: 15px 16px; background: var(--hero-bg); }
+  .rmetric-label {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--hero-muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .rmetric-value {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--hero-ink);
+    font-family: var(--font-mono);
+    font-size: 34px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .rmetric-value small { margin-left: 1px; color: var(--hero-muted); font-size: 14px; font-weight: 400; }
+  .rmetric-color { font-size: 23px; letter-spacing: -0.02em; text-transform: capitalize; overflow-wrap: anywhere; }
+  .rmetric-note {
+    display: block;
+    min-height: 16px;
+    margin-top: 8px;
+    color: var(--hero-muted);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .hero-swatch {
+    width: 24px;
+    height: 24px;
+    border-color: var(--hero-line);
+    background: var(--hero-surface);
+    box-shadow: inset 0 0 0 3px var(--hero-bg);
+  }
+  .readout-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+    color: var(--hero-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+  }
+  .trace { display: flex; flex-direction: column; min-height: 388px; }
+  .trace-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .trace-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin: 16px 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--line);
+  }
+  .trace-stat { padding: 10px 12px; background: var(--surface); }
+  .trace-stat span {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .trace-stat strong {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .trace-stat strong small { margin-left: 1px; color: var(--muted); font-size: 10px; font-weight: 400; }
+  .chart { position: relative; flex: 1; min-height: 188px; }
+  .chart svg { display: block; width: 100%; height: 100%; }
+  .chart-axis { fill: var(--muted); font-family: var(--font-mono); font-size: 10px; }
+  .chart-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; }
+  .chart-line { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .chart-fill { fill: var(--accent); opacity: 0.08; }
+  .chart-dot { fill: var(--accent); }
+  .chart-dot-halo { fill: var(--accent); opacity: 0.16; }
+  .chart-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .chart-empty[hidden] { display: none; }
+  .chart-times {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+  }
+
+  /* Analytics charts */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+  .chart-card { display: flex; flex-direction: column; min-height: 320px; }
+  .chart-card .card-head { margin-bottom: 14px; }
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: 1;
+    min-height: 200px;
+  }
+  .donut-svg { width: 180px; height: 180px; flex: 0 0 auto; display: block; }
+  .donut-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+  .legend-label { flex: 1; min-width: 0; font-size: 12px; color: var(--ink-soft); }
+  .legend-val { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .legend-pct { width: 42px; text-align: right; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .donut-center-label { font-family: var(--font-mono); fill: var(--ink); font-size: 22px; font-weight: 500; }
+  .donut-center-sub { font-family: var(--font-mono); fill: var(--muted); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .bar-chart { flex: 1; min-height: 200px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 72px minmax(0,1fr) 42px; align-items: center; gap: 10px; }
+  .bar-label { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 7px; }
+  .bar-track { height: 10px; background: var(--surface-3); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .bar-fill { height: 100%; border-radius: 999px; min-width: 0; transition: width 0.35s ease; }
+  .bar-count { font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .mini-bars { flex: 1; min-height: 200px; display: flex; align-items: flex-end; gap: 6px; padding-top: 10px; }
+  .mini-bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .mini-bar {
+    width: 100%;
+    max-width: 42px;
+    border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg, var(--accent) 0%, rgba(29,78,216,0.35) 100%);
+    min-height: 2px;
+    position: relative;
+    transition: height 0.35s ease;
+  }
+  html[data-theme="dark"] .mini-bar { background: linear-gradient(180deg, #8ba6ff 0%, rgba(139,166,255,0.25) 100%); }
+  .mini-bar.good { background: linear-gradient(180deg, #2da76a 0%, rgba(45,167,106,0.3) 100%); }
+  .mini-bar.bad { background: linear-gradient(180deg, #e05a4d 0%, rgba(224,90,77,0.3) 100%); }
+  html[data-theme="dark"] .mini-bar.good { background: linear-gradient(180deg, #5fd399 0%, rgba(95,211,153,0.25) 100%); }
+  html[data-theme="dark"] .mini-bar.bad { background: linear-gradient(180deg, #ff8b7d 0%, rgba(255,139,125,0.25) 100%); }
+  .mini-bar-label { font-family: var(--font-mono); font-size: 8.5px; color: var(--muted); white-space: nowrap; }
+  .mini-bar-val { font-family: var(--font-mono); font-size: 9px; color: var(--ink-soft); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+  .chart-note { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+  .section { margin-top: 26px; }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .section-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.022em; }
+  .section-sub { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .filter {
+    appearance: none;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .filter span { margin-left: 4px; opacity: 0.65; }
+  .filter:hover { color: var(--ink); border-color: var(--line-strong); }
+  .filter[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .table-time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  #historyTable { max-height: 560px; }
+  .temp-cell { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .source-cell { color: var(--muted); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .snapshot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
+  .snapshot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .snapshot:hover { background: var(--surface-2); border-color: var(--line-strong); transform: translateY(-1px); }
+  .snapshot-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .snapshot-name { font-family: var(--font-mono); font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+  .snapshot-metrics { display: flex; flex-wrap: wrap; gap: 18px; }
+  .snapshot-metric span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    font-weight: 500;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  .snapshot-metric strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .snapshot-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+  }
+
+  @media (max-width: 1180px) {
+    .analytics-grid { grid-template-columns: 1fr 1fr; }
+    .analytics-grid .chart-card:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 1040px) {
+    .overview { grid-template-columns: 1fr; }
+    .readout, .trace { min-height: 0; }
+    .trace { min-height: 360px; }
+  }
+  @media (max-width: 800px) {
+    .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .analytics-grid { grid-template-columns: 1fr; }
+    .analytics-grid .chart-card:last-child { grid-column: auto; }
+    .donut-wrap { flex-direction: column; align-items: flex-start; }
+    .donut-svg { width: 160px; height: 160px; }
+  }
+  @media (max-width: 640px) {
+    .hero-band { padding: 18px; }
+    .readout { padding: 18px; }
+    .readout-metrics { grid-template-columns: 1fr; }
+    .rmetric-value { font-size: 30px; }
+    .verdict { font-size: 40px; }
+    .readout-foot { font-size: 9.5px; }
+    .trace-stats { grid-template-columns: 1fr; }
+    .section { margin-top: 22px; }
+    .section-title { font-size: 18px; }
+    #historyTable { max-height: 440px; }
+    .kpi-value { font-size: 24px; }
+    .bar-row { grid-template-columns: 58px minmax(0,1fr) 34px; gap: 8px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero-band">
+  <header class="page-head">
+    <div>
+      <div class="eyebrow">Tableau de bord en direct</div>
+      <h1>Système de tri intelligent</h1>
+      <p class="lede">Surveillance en temps réel des détections, analyse des couleurs et verdicts de conformité. Les données arrivent depuis le récepteur embarqué via liaison série.</p>
+    </div>
+    <div class="head-tools">
+      <span class="badge neutral" id="logCountBadge">0 frames</span>
+      <a class="btn" href="/debug">Console debug</a>
+    </div>
+  </header>
+
+  <div class="hero-kpis" aria-label="Indicateurs clés">
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot accent"></span>Total détections</div>
+      <div class="kpi-value" id="kpiTotal">0</div>
+      <div class="kpi-meta" id="kpiTotalMeta">Frames enregistrées</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot good"></span>Conformes</div>
+      <div class="kpi-value good" id="kpiGood">0</div>
+      <div class="kpi-meta" id="kpiGoodMeta">--</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot bad"></span>Non conformes</div>
+      <div class="kpi-value bad" id="kpiBad">0</div>
+      <div class="kpi-meta" id="kpiBadMeta">--</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><span class="kpi-dot warn"></span>Temp. moyenne</div>
+      <div class="kpi-value" id="kpiAvg">--</div>
+      <div class="kpi-meta" id="kpiAvgMeta">Sur les lectures valides</div>
+    </div>
+  </div>
+</section>
+
+<section class="overview">
+  <article class="readout" id="readout" data-tone="neutral" aria-live="polite">
+    <div class="readout-head">
+      <span class="kicker">Détection courante</span>
+      <span class="live-state" id="liveState" data-state="waiting"><span class="live-dot"></span><span id="liveText">En attente</span></span>
+    </div>
+    <div class="verdict-row">
+      <h2 class="verdict" id="verdict">Aucune donnée</h2>
+      <span class="frame-chip mono" id="frameChip">FRAME --</span>
+    </div>
+    <p class="verdict-sub" id="verdictSub">En attente de la première trame de télémétrie depuis le récepteur.</p>
+    <div class="readout-metrics">
+      <div class="rmetric">
+        <span class="rmetric-label">Température</span>
+        <span class="rmetric-value" id="tempValue">--</span>
+        <span class="rmetric-note" id="tempNote">Aucune lecture</span>
+      </div>
+      <div class="rmetric">
+        <span class="rmetric-label">Couleur détectée</span>
+        <span class="rmetric-value rmetric-color"><span class="swatch hero-swatch" id="colorSwatch"></span><span id="colorName">--</span></span>
+        <span class="rmetric-note" id="colorNote">Aucune lecture</span>
+      </div>
+    </div>
+    <div class="readout-foot">
+      <span id="sourceText">Source --</span>
+      <span id="timeText">--</span>
+      <span id="ageText">--</span>
+    </div>
+  </article>
+
+  <article class="card trace">
+    <div class="trace-head">
+      <div>
+        <h2 class="card-title">Courbe de température</h2>
+        <p class="card-sub" id="chartSub">Fenêtre glissante</p>
+      </div>
+      <span class="badge neutral">40 dernières</span>
+    </div>
+    <div class="trace-stats">
+      <div class="trace-stat"><span>Frames</span><strong id="statTotal">0</strong></div>
+      <div class="trace-stat"><span>Taux conforme</span><strong id="statRate">--</strong></div>
+      <div class="trace-stat"><span>Moyenne</span><strong id="statAvg">--</strong></div>
+    </div>
+    <div class="chart" id="chart">
+      <svg id="chartSvg" role="img" aria-label="Température sur les dernières trames"></svg>
+      <div class="chart-empty" id="chartEmpty">En attente de deux mesures de température pour tracer la courbe.</div>
+    </div>
+    <div class="chart-times" id="chartTimes"></div>
+  </article>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title">Analyses visuelles</h2>
+      <p class="section-sub">Répartition des verdicts, des couleurs et aperçu des dernières mesures.</p>
+    </div>
+    <span class="badge neutral" id="analyticsBadge">Temps réel</span>
+  </div>
+  <div class="analytics-grid">
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Répartition des verdicts</h3>
+          <p class="card-sub">Conformité globale</p>
+        </div>
+      </div>
+      <div class="donut-wrap">
+        <svg class="donut-svg" id="donutSvg" viewBox="0 0 160 160" role="img" aria-label="Répartition conforme/non conforme"></svg>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+      <p class="chart-note" id="donutNote">Aucune donnée disponible.</p>
+    </article>
+
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Couleurs détectées</h3>
+          <p class="card-sub">Fréquence par couleur</p>
+        </div>
+      </div>
+      <div class="bar-chart" id="colorBars"></div>
+      <p class="chart-note" id="colorBarsNote">Les couleurs apparaissent au fil des détections.</p>
+    </article>
+
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Dernières températures</h3>
+          <p class="card-sub">8 dernières mesures valides</p>
+        </div>
+      </div>
+      <div class="mini-bars" id="tempBars"></div>
+      <p class="chart-note" id="tempBarsNote">Chaque barre représente une trame détectée.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title">Historique des détections</h2>
+      <p class="section-sub" id="historySub">Du plus récent au plus ancien. L'historique est conservé entre les redémarrages.</p>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrer les détections">
+      <button type="button" class="filter" data-filter="all" aria-pressed="true">Tout <span>0</span></button>
+      <button type="button" class="filter" data-filter="good" aria-pressed="false">Conforme <span>0</span></button>
+      <button type="button" class="filter" data-filter="bad" aria-pressed="false">Non conforme <span>0</span></button>
+    </div>
+  </div>
+  <div class="card flush">
+    <div class="table-wrap" id="historyTable">
+      <table>
+        <thead>
+          <tr><th>Heure</th><th>Trame</th><th>Température</th><th>Couleur</th><th>Verdict</th><th>Source</th></tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+    <div id="historyEmpty" class="empty" style="margin:18px;">Aucune trame de détection pour l'instant. Le tableau se remplira dès qu'une trame NRF sera reçue.</div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title">Résultats par fichier</h2>
+      <p class="section-sub">Dernière détection trouvée dans chaque fichier stocké sur ce PC.</p>
+    </div>
+    <span class="badge neutral" id="snapshotCount">0 fichiers</span>
+  </div>
+  <div class="snapshot-grid" id="snapshotGrid"></div>
+  <div id="snapshotEmpty" class="empty">Aucun fichier stocké ne contient encore de trame de détection.</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var state = { detections: [], files: [], latest: null, filter: 'all' };
+    var lastSignature = '';
+    var $ = function (id) { return document.getElementById(id); };
+
+    var COLOR_MAP = {
+      VERT: '#1f8a4c', VERTE: '#1f8a4c', GREEN: '#1f8a4c',
+      ROUGE: '#c63a2e', RED: '#c63a2e',
+      BLEU: '#2f63d9', BLUE: '#2f63d9',
+      JAUNE: '#c99a00', YELLOW: '#c99a00',
+      ORANGE: '#d06a1c',
+      BLANC: '#f3f0e6', WHITE: '#f3f0e6',
+      NOIR: '#171a1c', BLACK: '#171a1c',
+      GRIS: '#8b9094', GRAY: '#8b9094', GREY: '#8b9094',
+      INCONNU: '#8b9094', INCONNUE: '#8b9094'
+    };
+
+    function parseTime(value) {
+      if (!value) return null;
+      var ts = Date.parse(String(value).replace(' ', 'T'));
+      return Number.isNaN(ts) ? null : ts;
+    }
+
+    function ago(ts) {
+      if (ts === null) return '--';
+      var seconds = Math.max(0, Math.round((Date.now() - ts) / 1000));
+      if (seconds < 2) return "à l'instant";
+      if (seconds < 60) return 'il y a ' + seconds + ' s';
+      var minutes = Math.round(seconds / 60);
+      if (minutes < 60) return 'il y a ' + minutes + ' min';
+      return 'il y a ' + Math.round(minutes / 60) + ' h';
+    }
+
+    function parseTemp(value) {
+      var number = Number.parseFloat(String(value === null || value === undefined ? '' : value).replace(',', '.'));
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function tempText(value, digits) {
+      var number = parseTemp(value);
+      if (number === null) return '--';
+      return number.toFixed(digits === undefined ? 1 : digits).replace(/\.0$/, '') + '\u00B0';
+    }
+
+    function titleCase(value) {
+      return String(value || '').toLowerCase().replace(/_/g, ' ').replace(/(^|\s)\S/g, function (char) { return char.toUpperCase(); });
+    }
+
+    function statusInfo(status) {
+      var raw = String(status || '').trim();
+      if (!raw) return { label: 'Sans verdict', tone: 'neutral', raw: null };
+      var normalized = raw.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (['CONFORME', 'CONFORM', 'OK', 'PASS', 'VALID'].indexOf(normalized) !== -1) {
+        return { label: titleCase(raw), tone: 'good', raw: raw };
+      }
+      if (normalized.indexOf('NON') !== -1 || ['FAIL', 'ECHEC', 'ERROR', 'DEFAUT', 'DEFECTUEUX'].indexOf(normalized) !== -1) {
+        return { label: titleCase(raw), tone: 'bad', raw: raw };
+      }
+      return { label: titleCase(raw), tone: 'neutral', raw: raw };
+    }
+
+    function colourHex(value) {
+      var raw = String(value || '').trim();
+      if (!raw) return null;
+      var known = COLOR_MAP[raw.toUpperCase()];
+      if (known) return known;
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return raw;
+      if (/^[a-z]+$/i.test(raw)) {
+        var probe = document.createElement('span').style;
+        probe.color = '';
+        probe.color = raw;
+        return probe.color ? raw : null;
+      }
+      return null;
+    }
+
+    function colourName(detection) {
+      var raw = detection && (detection.color_display || detection.color);
+      return raw ? titleCase(raw) : '--';
+    }
+
+    function swatchStyle(detection) {
+      var hex = colourHex(detection && (detection.color_display || detection.color));
+      return ' style="background:' + (hex || 'var(--surface-2)') + '"';
+    }
+
+    function renderReadout() {
+      var det = state.latest;
+      var readout = $('readout');
+      var liveState = $('liveState');
+
+      if (!det) {
+        readout.dataset.tone = 'neutral';
+        $('verdict').textContent = 'Aucune donnée';
+        $('verdictSub').textContent = 'En attente de la première trame de télémétrie depuis le récepteur.';
+        $('frameChip').textContent = 'FRAME --';
+        $('tempValue').textContent = '--';
+        $('tempNote').textContent = 'Aucune lecture';
+        $('colorName').textContent = '--';
+        $('colorNote').textContent = 'Aucune lecture';
+        $('colorSwatch').style.background = 'var(--hero-surface)';
+        $('sourceText').textContent = 'Source --';
+        $('timeText').textContent = '--';
+        $('ageText').textContent = '--';
+        liveState.dataset.state = 'waiting';
+        $('liveText').textContent = 'En attente';
+        return;
+      }
+
+      var verdict = statusInfo(det.status);
+      var ts = parseTime(det.time);
+      var isLive = ts !== null && Date.now() - ts < 15000;
+      var temperature = parseTemp(det.temperature);
+
+      readout.dataset.tone = verdict.tone;
+      $('verdict').textContent = verdict.raw ? verdict.label : 'Trame reçue';
+      $('verdictSub').textContent = verdict.raw
+        ? 'Dernier verdict transmis par le lecteur embarqué.'
+        : 'Une trame est arrivée sans champ de verdict.';
+      $('frameChip').textContent = 'FRAME ' + (det.id ? '#' + det.id : '--');
+
+      $('tempValue').textContent = '';
+      if (temperature === null) {
+        $('tempValue').textContent = '--';
+      } else {
+        $('tempValue').append(String(temperature.toFixed(1).replace(/\.0$/, '')), Object.assign(document.createElement('small'), { textContent: '\u00B0C' }));
+      }
+      $('tempNote').textContent = det.id ? 'Trame #' + det.id + ' / ' + (det.source || 'NRF') : 'Dernière détection';
+
+      $('colorName').textContent = colourName(det);
+      $('colorSwatch').style.background = colourHex(det.color_display || det.color) || 'var(--hero-surface)';
+      $('colorNote').textContent = verdict.raw ? 'Verdict / ' + verdict.label : 'Aucun verdict dans la trame';
+
+      $('sourceText').textContent = 'Source / ' + (det.source || 'NRF');
+      $('timeText').textContent = det.time || '--';
+      $('ageText').textContent = 'Mis à jour ' + ago(ts);
+
+      liveState.dataset.state = isLive ? 'live' : 'idle';
+      $('liveText').textContent = isLive ? 'En direct' : 'Inactif';
+    }
+
+    function computeStats() {
+      var detections = state.detections;
+      var withStatus = detections.filter(function (d) { return statusInfo(d.status).raw; });
+      var good = withStatus.filter(function (d) { return statusInfo(d.status).tone === 'good'; }).length;
+      var bad = withStatus.filter(function (d) { return statusInfo(d.status).tone === 'bad'; }).length;
+      var neutral = withStatus.length - good - bad;
+      var temps = detections.map(function (d) { return parseTemp(d.temperature); }).filter(function (v) { return v !== null; });
+      var avg = temps.length ? temps.reduce(function (s, v) { return s + v; }, 0) / temps.length : null;
+      return { total: detections.length, withStatus: withStatus.length, good: good, bad: bad, neutral: neutral, avg: avg, temps: temps };
+    }
+
+    function renderStats() {
+      var s = computeStats();
+      $('statTotal').textContent = String(s.total);
+      $('logCountBadge').textContent = s.total + (s.total === 1 ? ' trame' : ' trames');
+
+      var rate = $('statRate');
+      rate.textContent = '';
+      if (s.withStatus) {
+        rate.append(String(Math.round((s.good / s.withStatus) * 100)), Object.assign(document.createElement('small'), { textContent: '%' }));
+      } else {
+        rate.textContent = '--';
+      }
+
+      var average = $('statAvg');
+      average.textContent = '';
+      if (s.avg !== null) {
+        average.append(s.avg.toFixed(1), Object.assign(document.createElement('small'), { textContent: '\u00B0C' }));
+      } else {
+        average.textContent = '--';
+      }
+      $('chartSub').textContent = s.temps.length ? 'Fenêtre glissante / ' + Math.min(40, s.total) + ' trames récentes' : 'Aucune mesure de température';
+
+      // KPI cards
+      $('kpiTotal').textContent = String(s.total);
+      $('kpiTotalMeta').textContent = s.total ? 'Dernière: ' + (state.latest && state.latest.time ? state.latest.time.slice(11) : '--') : 'En attente de données';
+
+      $('kpiGood').textContent = String(s.good);
+      $('kpiGoodMeta').textContent = s.withStatus ? Math.round((s.good / s.withStatus) * 100) + '% des verdicts' : '--';
+
+      $('kpiBad').textContent = String(s.bad);
+      $('kpiBadMeta').textContent = s.withStatus ? Math.round((s.bad / s.withStatus) * 100) + '% des verdicts' : '--';
+
+      var kpiAvg = $('kpiAvg');
+      kpiAvg.textContent = '';
+      if (s.avg !== null) {
+        kpiAvg.append(s.avg.toFixed(1), Object.assign(document.createElement('small'), { textContent: '\u00B0C' }));
+        $('kpiAvgMeta').textContent = 'Min ' + Math.min.apply(null, s.temps).toFixed(1) + '° / Max ' + Math.max.apply(null, s.temps).toFixed(1) + '°';
+      } else {
+        kpiAvg.textContent = '--';
+        $('kpiAvgMeta').textContent = 'Sur les lectures valides';
+      }
+    }
+
+    function renderChart() {
+      var host = $('chart');
+      var svg = $('chartSvg');
+      var empty = $('chartEmpty');
+      var recent = state.detections.slice(0, 40).reverse();
+      var points = [];
+
+      recent.forEach(function (detection) {
+        var value = parseTemp(detection.temperature);
+        if (value !== null) points.push({ value: value, time: detection.time });
+      });
+
+      if (points.length < 2) {
+        svg.innerHTML = '';
+        empty.hidden = false;
+        $('chartTimes').innerHTML = '';
+        return;
+      }
+
+      empty.hidden = true;
+      var width = Math.max(260, host.clientWidth || 520);
+      var height = Math.max(170, host.clientHeight || 190);
+      var pad = { left: width < 380 ? 34 : 42, right: 10, top: 12, bottom: 16 };
+      var values = points.map(function (point) { return point.value; });
+      var low = Math.min.apply(null, values);
+      var high = Math.max.apply(null, values);
+      if (high - low < 1) { var middle = (high + low) / 2; low = middle - 1; high = middle + 1; }
+      var margin = (high - low) * 0.18;
+      var yMin = low - margin;
+      var yMax = high + margin;
+      var innerWidth = width - pad.left - pad.right;
+      var innerHeight = height - pad.top - pad.bottom;
+
+      function xAt(index) { return pad.left + (index / (points.length - 1)) * innerWidth; }
+      function yAt(value) { return pad.top + (1 - (value - yMin) / (yMax - yMin)) * innerHeight; }
+
+      var digits = yMax - yMin < 8 ? 1 : 0;
+      var grid = '';
+      for (var step = 0; step <= 4; step += 1) {
+        var y = pad.top + (step / 4) * innerHeight;
+        var guide = yMax - (step / 4) * (yMax - yMin);
+        grid += '<line class="chart-grid" x1="' + pad.left + '" y1="' + y.toFixed(1) + '" x2="' + (width - pad.right) + '" y2="' + y.toFixed(1) + '"/>';
+        grid += '<text class="chart-axis" x="' + (pad.left - 7) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + guide.toFixed(digits) + '\u00B0</text>';
+      }
+
+      var line = points.map(function (point, index) {
+        return (index ? 'L' : 'M') + xAt(index).toFixed(1) + ',' + yAt(point.value).toFixed(1);
+      }).join('');
+      var baseline = (height - pad.bottom).toFixed(1);
+      var area = line + ' L' + xAt(points.length - 1).toFixed(1) + ',' + baseline + ' L' + xAt(0).toFixed(1) + ',' + baseline + ' Z';
+
+      var dots = '';
+      if (points.length <= 24) {
+        points.forEach(function (point, index) {
+          dots += '<circle class="chart-dot" cx="' + xAt(index).toFixed(1) + '" cy="' + yAt(point.value).toFixed(1) + '" r="2"/>';
+        });
+      }
+      var last = points.length - 1;
+      dots += '<circle class="chart-dot-halo" cx="' + xAt(last).toFixed(1) + '" cy="' + yAt(points[last].value).toFixed(1) + '" r="8"/>';
+      dots += '<circle class="chart-dot" cx="' + xAt(last).toFixed(1) + '" cy="' + yAt(points[last].value).toFixed(1) + '" r="3.5"/>';
+
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      svg.innerHTML = grid + '<path class="chart-fill" d="' + area + '"/>' + '<path class="chart-line" d="' + line + '"/>' + dots;
+
+      function clock(value) { var raw = String(value || ''); return raw.length >= 19 ? raw.slice(11, 19) : raw; }
+      var middlePt = Math.floor(points.length / 2);
+      $('chartTimes').innerHTML = '<span>' + window.esc(clock(points[0].time)) + '</span>'
+        + '<span>' + window.esc(clock(points[middlePt].time)) + '</span>'
+        + '<span>' + window.esc(clock(points[last].time)) + '</span>';
+    }
+
+    function renderDonut() {
+      var s = computeStats();
+      var total = s.good + s.bad + s.neutral;
+      var svg = $('donutSvg');
+      var legend = $('donutLegend');
+      var note = $('donutNote');
+      var c = 80, r = 58, sw = 18;
+      var circ = 2 * Math.PI * r;
+
+      var segments = [
+        { label: 'Conforme', value: s.good, color: '#1f8a4c', soft: 'var(--good-soft)' },
+        { label: 'Non conforme', value: s.bad, color: '#c63a2e', soft: 'var(--bad-soft)' },
+        { label: 'Autre / sans verdict', value: s.neutral, color: '#8b9094', soft: 'var(--surface-3)' }
+      ];
+
+      if (!total) {
+        svg.innerHTML = '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="' + sw + '"/>'
+          + '<text x="80" y="78" text-anchor="middle" class="donut-center-label">0</text>'
+          + '<text x="80" y="96" text-anchor="middle" class="donut-center-sub">trames</text>';
+        legend.innerHTML = segments.map(function (seg) {
+          return '<div class="legend-row"><span class="legend-dot" style="background:' + seg.color + '"></span><span class="legend-label">' + seg.label + '</span><span class="legend-val">0</span><span class="legend-pct">0%</span></div>';
+        }).join('');
+        note.textContent = 'Aucune donnée disponible pour le moment.';
+        return;
+      }
+
+      var offset = 0;
+      var rings = '';
+      segments.forEach(function (seg) {
+        var len = (seg.value / total) * circ;
+        // small gap for visual separation when multiple segments
+        var gap = (seg.value > 0 && total > seg.value) ? 4 : 0;
+        var drawLen = Math.max(0, len - gap);
+        rings += '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="' + seg.color + '" stroke-width="' + sw + '" '
+          + 'stroke-dasharray="' + drawLen.toFixed(2) + ' ' + (circ - drawLen).toFixed(2) + '" '
+          + 'stroke-dashoffset="' + (-offset).toFixed(2) + '" stroke-linecap="butt"/>';
+        offset += len;
+      });
+
+      var rate = s.withStatus ? Math.round((s.good / s.withStatus) * 100) : 0;
+      svg.innerHTML = '<g transform="rotate(-90 80 80)">'
+        + '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="var(--surface-3)" stroke-width="' + sw + '"/>'
+        + rings
+        + '</g>'
+        + '<text x="80" y="78" text-anchor="middle" class="donut-center-label">' + rate + '%</text>'
+        + '<text x="80" y="96" text-anchor="middle" class="donut-center-sub">conforme</text>';
+
+      legend.innerHTML = segments.map(function (seg) {
+        var pct = total ? Math.round((seg.value / total) * 100) : 0;
+        return '<div class="legend-row">'
+          + '<span class="legend-dot" style="background:' + seg.color + '"></span>'
+          + '<span class="legend-label">' + seg.label + '</span>'
+          + '<span class="legend-val">' + seg.value + '</span>'
+          + '<span class="legend-pct">' + pct + '%</span>'
+          + '</div>';
+      }).join('');
+
+      note.textContent = total + ' trame(s) analysée(s) · taux de conformité calculé sur les verdicts connus.';
+    }
+
+    function renderColorBars() {
+      var counts = {};
+      state.detections.forEach(function (d) {
+        var name = d.color_display || d.color;
+        if (!name) return;
+        var key = String(name).trim().toUpperCase();
+        if (!counts[key]) counts[key] = { label: titleCase(name), value: 0, color: colourHex(name) || '#8b9094' };
+        counts[key].value += 1;
+      });
+      var items = Object.keys(counts).map(function (k) { return counts[k]; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 6);
+      var container = $('colorBars');
+      var note = $('colorBarsNote');
+
+      if (!items.length) {
+        container.innerHTML = '<div class="empty" style="margin:0;">Aucune couleur détectée pour l\'instant.</div>';
+        note.textContent = 'Les couleurs apparaissent au fil des détections.';
+        return;
+      }
+      var max = Math.max.apply(null, items.map(function (i) { return i.value; }));
+      container.innerHTML = items.map(function (item) {
+        var pct = max ? (item.value / max) * 100 : 0;
+        return '<div class="bar-row">'
+          + '<div class="bar-label" title="' + window.esc(item.label) + '"><span class="swatch" style="background:' + item.color + ';width:12px;height:12px;"></span><span style="overflow:hidden;text-overflow:ellipsis;">' + window.esc(item.label) + '</span></div>'
+          + '<div class="bar-track"><div class="bar-fill" style="width:' + pct.toFixed(1) + '%;background:' + item.color + ';"></div></div>'
+          + '<div class="bar-count">' + item.value + '</div>'
+          + '</div>';
+      }).join('');
+      note.textContent = items.length + ' couleur(s) distincte(s) · ' + state.detections.length + ' trame(s) au total.';
+    }
+
+    function renderTempBars() {
+      var container = $('tempBars');
+      var note = $('tempBarsNote');
+      var items = state.detections.slice(0, 8).map(function (d) {
+        return { temp: parseTemp(d.temperature), id: d.id, tone: statusInfo(d.status).tone, time: d.time };
+      }).filter(function (d) { return d.temp !== null; }).reverse();
+
+      if (!items.length) {
+        container.innerHTML = '<div class="empty" style="margin:0;width:100%;">Aucune température disponible.</div>';
+        note.textContent = 'Chaque barre représente une trame détectée.';
+        return;
+      }
+
+      var temps = items.map(function (i) { return i.temp; });
+      var min = Math.min.apply(null, temps);
+      var max = Math.max.apply(null, temps);
+      var range = max - min;
+      if (range < 0.5) range = 0.5;
+      var base = min - range * 0.15;
+
+      container.innerHTML = items.map(function (item) {
+        var h = ((item.temp - base) / (range * 1.3)) * 100;
+        h = Math.max(8, Math.min(100, h));
+        var cls = item.tone === 'good' ? ' good' : (item.tone === 'bad' ? ' bad' : '');
+        var label = item.id ? '#' + window.esc(String(item.id)) : window.esc(String(item.time || '').slice(14, 19) || '--');
+        return '<div class="mini-bar-col">'
+          + '<span class="mini-bar-val">' + item.temp.toFixed(1).replace(/\.0$/, '') + '°</span>'
+          + '<div class="mini-bar' + cls + '" style="height:' + h.toFixed(0) + '%" title="' + window.esc(String(item.temp)) + '°C"></div>'
+          + '<span class="mini-bar-label">' + label + '</span>'
+          + '</div>';
+      }).join('');
+      note.textContent = 'Les 8 dernières lectures valides · vert = conforme, rouge = non conforme.';
+    }
+
+    function renderHistory() {
+      var all = state.detections;
+      var counts = { all: all.length, good: 0, bad: 0 };
+      all.forEach(function (detection) {
+        var tone = statusInfo(detection.status).tone;
+        if (tone === 'good') counts.good += 1;
+        if (tone === 'bad') counts.bad += 1;
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (button) {
+        var filter = button.dataset.filter;
+        button.setAttribute('aria-pressed', String(filter === state.filter));
+        button.innerHTML = (filter === 'all' ? 'Tout' : filter === 'good' ? 'Conforme' : 'Non conforme')
+          + ' <span>' + (counts[filter] || 0) + '</span>';
+      });
+
+      var rows = all.filter(function (detection) {
+        return state.filter === 'all' || statusInfo(detection.status).tone === state.filter;
+      });
+
+      $('historySub').textContent = rows.length + ' affichée(s) / ' + all.length + ' enregistrée(s) / du plus récent au plus ancien';
+      $('historyBody').innerHTML = rows.slice(0, 150).map(function (detection) {
+        var verdict = statusInfo(detection.status);
+        return '<tr>'
+          + '<td class="table-time">' + window.esc(detection.time || '--') + '</td>'
+          + '<td class="mono">' + (detection.id ? '#' + window.esc(detection.id) : '--') + '</td>'
+          + '<td class="temp-cell">' + window.esc(tempText(detection.temperature)) + '</td>'
+          + '<td><span class="colour"><span class="swatch"' + swatchStyle(detection) + '></span>' + window.esc(colourName(detection)) + '</span></td>'
+          + '<td><span class="status ' + verdict.tone + '">' + window.esc(verdict.label) + '</span></td>'
+          + '<td class="source-cell">' + window.esc(detection.source || 'NRF') + '</td>'
+          + '</tr>';
+      }).join('');
+
+      var hasRows = rows.length > 0;
+      $('historyTable').style.display = hasRows ? '' : 'none';
+      $('historyEmpty').style.display = hasRows ? 'none' : '';
+    }
+
+    function renderSnapshots() {
+      var files = state.files.filter(function (file) { return !!file.detection; });
+      $('snapshotCount').textContent = files.length + (files.length === 1 ? ' fichier' : ' fichiers');
+      $('snapshotGrid').innerHTML = files.map(function (file) {
+        var detection = file.detection;
+        var verdict = statusInfo(detection.status);
+        return '<a class="snapshot" href="' + window.esc(file.download_url || '#') + '" download>'
+          + '<div class="snapshot-top"><span class="snapshot-name">' + window.esc(file.name) + '</span>'
+          + '<span class="status ' + verdict.tone + '">' + window.esc(verdict.label) + '</span></div>'
+          + '<div class="snapshot-metrics">'
+          + '<div class="snapshot-metric"><span>Temp</span><strong>' + window.esc(tempText(detection.temperature)) + '</strong></div>'
+          + '<div class="snapshot-metric"><span>Couleur</span><strong><span class="swatch"' + swatchStyle(detection) + '></span>' + window.esc(colourName(detection)) + '</strong></div>'
+          + '<div class="snapshot-metric"><span>Trame</span><strong>' + (detection.id ? '#' + window.esc(detection.id) : '--') + '</strong></div>'
+          + '</div>'
+          + '<div class="snapshot-foot"><span>' + window.esc(file.updated_at || '--') + '</span><span>' + window.esc(window.fmtBytes(file.size)) + '</span></div>'
+          + '</a>';
+      }).join('');
+
+      $('snapshotGrid').style.display = files.length ? '' : 'none';
+      $('snapshotEmpty').style.display = files.length ? 'none' : '';
+    }
+
+    function signature() {
+      return state.detections.map(function (detection) {
+        return [detection.time, detection.id, detection.temperature, detection.color, detection.color_display, detection.status].join('|');
+      }).join(';') + '::' + state.files.map(function (file) {
+        return [file.name, file.updated_at, file.detection && file.detection.time].join('|');
+      }).join(';');
+    }
+
+    function renderAll() {
+      renderReadout();
+      var next = signature();
+      if (next === lastSignature) return;
+      lastSignature = next;
+      renderStats();
+      renderChart();
+      renderDonut();
+      renderColorBars();
+      renderTempBars();
+      renderHistory();
+      renderSnapshots();
+    }
+
+    async function loadDetections() {
+      if (document.hidden) return;
+      try {
+        var response = await fetch('/api/detections', { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        var data = await response.json();
+        state.detections = Array.isArray(data.detections) ? data.detections : [];
+        state.files = Array.isArray(data.files) ? data.files : [];
+        state.latest = state.detections.length ? state.detections[0] : null;
+        renderAll();
+      } catch (error) {
+        $('liveText').textContent = 'Pas de signal';
+        $('liveState').dataset.state = 'idle';
+      }
+    }
+
+    document.getElementById('filters').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-filter]');
+      if (!button) return;
+      state.filter = button.dataset.filter;
+      renderHistory();
+    });
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderChart, 120);
+    });
+
+    loadDetections();
+    setInterval(loadDetections, 1000);
+  })();
+</script>
+{% endblock %}
