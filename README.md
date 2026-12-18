@@ -1,6 +1,6 @@
 <!-- PORTFOLIO
 {
-  "title": "ESPRIT-PROJET-BUS",
+  "title": "SmartSort: short, clear, easy to remember",
   "summary": "Embedded sorting system: two Arduino boards with colour and temperature sensors, NRF24L01 radio link, SD logging, LCD, servo, LEDs and buzzer, connected over USB serial to a local Flask live dashboard and debug console.",
   "image": "docs/screenshot.png",
   "tags": ["Arduino", "C++", "NRF24L01", "TCS34725", "DS1621", "SD Card", "Flask", "Python", "pyserial", "Vanilla JS"],
@@ -11,7 +11,7 @@
 -->
 <div align="center">
 
-# 🚌 ESPRIT-PROJET-BUS
+# SmartSort: short, clear, easy to remember
 
 **Embedded Colour Sorting & Telemetry System**
 
