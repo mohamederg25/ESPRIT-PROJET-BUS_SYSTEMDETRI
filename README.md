@@ -1,239 +1,327 @@
 <!-- PORTFOLIO
 {
-  "title": "Système de tri intelligent",
-  "summary": "IoT sorting-system dashboard: an Arduino with an NRF24L01 radio and SD card streams detection frames over USB serial to a Flask web app with live charts, history and a debug console.",
+  "title": "ESPRIT-PROJET-BUS",
+  "summary": "Embedded sorting system: two Arduino boards with colour and temperature sensors, NRF24L01 radio link, SD logging, LCD, servo, LEDs and buzzer, connected over USB serial to a local Flask live dashboard and debug console.",
   "image": "docs/screenshot.png",
-  "tags": ["Arduino", "C++", "Python", "Flask", "NRF24L01", "Serial", "IoT", "Dashboard"],
+  "tags": ["Arduino", "C++", "NRF24L01", "TCS34725", "DS1621", "SD Card", "Flask", "Python", "pyserial", "Vanilla JS"],
   "demo": null,
   "featured": true,
   "status": "completed"
 }
 -->
-
 <div align="center">
 
-# ♻️ Système de tri intelligent
+# 🚌 ESPRIT-PROJET-BUS
 
-**Real-time telemetry dashboard for an Arduino-based sorting system**
+**Embedded Colour Sorting & Telemetry System**
 
-![Arduino](https://img.shields.io/badge/Arduino-C++-00979D?logo=arduino&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-Web_App-000000?logo=flask&logoColor=white)
-![NRF24L01](https://img.shields.io/badge/NRF24L01-Radio-orange)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![Arduino](https://img.shields.io/badge/Arduino-Uno-00979D?logo=arduino&logoColor=white)](https://www.arduino.cc)
+[![C++](https://img.shields.io/badge/C%2B%2B-Embedded-00599C?logo=cplusplus&logoColor=white)](https://www.arduino.cc)
+[![NRF24L01](https://img.shields.io/badge/NRF24L01-2.4GHz-010101?logo=wire&logoColor=white)](https://www.nordicsemi.com)
+[![Flask](https://img.shields.io/badge/Flask-3-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-An Arduino with an SD card and an NRF24L01 receiver sends detection data over USB serial to a local Flask dashboard. The dashboard shows the live verdict, temperature trace, statistics and full detection history.
+**ESPRIT-PROJET-BUS** is an embedded sorting system built on two Arduino boards. A sender board reads the colour and temperature of each piece. A receiver board checks the result, sorts the piece with a servo, shows it on an LCD and logs the frame to an SD card. A Flask dashboard on the PC shows every detection in real time over USB serial.
 
-![Dashboard](docs/screenshot.png)
+> ⚡ **From sensor to screen: detect, classify, sort, log and display — in one pipeline.**
 
-[✨ Features](#-features) • [🏗️ Architecture](#️-architecture) • [🔌 Hardware](#-hardware-setup) • [🚀 Quick Start](#-quick-start) • [📡 Protocol](#-serial-protocol) • [🧪 Testing](#-testing-without-the-radio) • [🛠️ Troubleshooting](#️-troubleshooting)
+![ESPRIT-PROJET-BUS dashboard](docs/screenshot.png)
+
+[✨ Features](#-features) • [🏗️ Architecture](#️-architecture) • [🛠️ Tech Stack](#️-tech-stack) • [🚀 Quick Start](#-quick-start) • [📡 Protocol](#-serial-protocol) • [📁 Structure](#-project-structure) • [🗺️ Roadmap](#️-roadmap) • [🤝 Contact](#-contact)
 
 </div>
 
 ---
 
+## 🎯 About
+
+This is an embedded systems project. It has three parts:
+
+- **Sender node** (Arduino + colour sensor + temperature sensor) detects a piece, classifies its colour, reads the temperature, and sends a frame over a 2.4 GHz radio link.
+- **Receiver node** (Arduino + radio + LCD + servo + SD card + LEDs + buzzer) receives the frame, shows the decision, moves the servo to the right bin, signals with LEDs and buzzer, and writes the frame to the SD card.
+- **PC dashboard** (Python + Flask) reads the receiver over USB serial, receives SD file snapshots, and shows live detections and diagnostics in a browser.
+
+**Who it is for:** students, teachers and makers who work with embedded systems, sensor fusion, radio protocols and serial telemetry.
+
+---
+
 ## ✨ Features
 
-- **Live detection board** with the current verdict, temperature trace and KPI cards
-- **Charts** for verdicts, colors and temperature
-- **Filterable history** of all detections, saved in `storage/detections.json` and kept across restarts
-- **SD snapshots** received over serial and shown as the last frame found in each file
-- **Debug console** with serial monitor, NRF frames, runtime state, errors, stored file inspection and protocol reference
+### 📡 Sender Node (Arduino Uno)
+- **Colour classification** with the TCS34725 sensor (ROUGE, VERT, BLEU, JAUNE, ORANGE, VIOLET, BLANC, NOIR, GRIS)
+- **Background calibration** at boot (20 samples) so small light changes do not cause false detections
+- **Temperature reading** with the DS1621 sensor over I2C
+- **Conformity rule** with a 25 °C threshold and an allowed colour set for each range
+- **Stable detection** with a 150 ms debounce before classification
+- **Compact radio frame** (`<id,temperature,color,status>`) that fits in the 32-byte NRF24L01 payload
+- **Local serial log** at 9600 baud for debugging
+
+### 📻 Receiver Node (Arduino Uno)
+- **NRF24L01 reception** on channel 76, 250 kbps, 32-byte payload
+- **Frame parser** that validates `<id,temp,color,status>`
+- **Servo sorting**: 0° for CONFORME, 180° for NON_CONFORME, 90° neutral when no piece is present
+- **LCD status** (16×2 I2C) with temperature, colour and verdict
+- **Visual and sound signals**: green LED, red LED and 1000 Hz buzzer
+- **SD card logging** to `TRAMES.TXT` (append per frame)
+- **Automatic snapshot** of the SD root every 60 seconds over USB serial
+- **Serial simulation** so you can test without the radio
+
+### 🖥️ PC Dashboard (Flask + pyserial)
+- **Live dashboard** (`/`) with the current verdict, KPI cards, temperature trace, verdict/colour/temperature charts and a filterable history
+- **Debug console** (`/debug`) with a serial monitor, NRF frames, runtime state, errors, stored file inspection and the protocol reference
+- **Automatic reconnect** to the serial port every 2 seconds
+- **Persistent history** in `storage/detections.json` (last 500 detections) across restarts
+- **File snapshots** received in hex chunks and stored in `storage/`
+- **Test frames** sent to the serial port from the browser (with frame validation)
 - **Light and dark themes** from the header switch
-- **Test frame sender** to try the whole pipeline without the radio
 
-## 📄 Pages
-
-| Page | URL | Content |
-|------|-----|---------|
-| **Système de tri intelligent** | `/` | Current verdict, temperature trace, KPI cards, charts, filterable history, last frame per snapshot |
-| **Debug** | `/debug` | Serial monitor, NRF frames, runtime state, errors, stored files, protocol reference |
+### 🔐 Safety and Limits
+- **Frame size check**: a radio frame must stay under 32 bytes
+- **Frame format check**: `<id,temperature,color,status>` only
+- **Safe file names**: uploaded snapshot names are cleaned before saving
+- **SPI arbitration**: the receiver stops radio listening while it writes or reads the SD card
+- **Thread-safe state**: one lock protects the shared Flask state
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-┌──────────────┐   NRF24L01   ┌───────────────────────┐
-│ Sorting unit │ ───────────▶ │        Arduino        │
-│ (transmitter)│  <id,t,c,s>  │  NRF + SD + LCD/servo │
-└──────────────┘              └───────────┬───────────┘
-                                          │ USB serial, 115200 baud
-                              ┌───────────▼───────────┐
-                              │   Flask app (app.py)  │
-                              │   serial reader       │
-                              │   storage/ (files +   │
-                              │   detections.json)    │
-                              └───────────┬───────────┘
-                                          │ HTTP
-                              ┌───────────▼───────────┐
-                              │   Browser dashboard   │
-                              │   /  and  /debug      │
-                              └───────────────────────┘
-```
-
-## 📁 Project Structure
-
-```
-.
-├── arduino_receiver.ino     # Arduino sketch (SD + NRF + serial protocol)
-├── app.py                   # Flask backend + serial reader
-├── requirements.txt         # Python dependencies
-├── templates/
-│   ├── base.html            # Shared layout and theme system
-│   ├── index.html           # Detection board
-│   └── debug.html           # Debug console
-├── storage/                 # Received files and detection history
-└── docs/                    # Screenshots used in this README
+┌─────────────────────────────────────────────────────────────┐
+│                     SENDER NODE (Arduino)                   │
+│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐  │
+│  │ TCS34725     │  │ DS1621       │  │  Classification   │  │
+│  │ colour (I2C) │  │ temp (I2C)   │  │  + conformity     │  │
+│  └──────┬───────┘  └──────┬───────┘  └─────────┬─────────┘  │
+│         └─────────────────┴────────────────────┘            │
+│                    NRF24L01 TX  <id,temp,color,status>      │
+└────────────────────────────┬────────────────────────────────┘
+                             │ 2.4 GHz · 250 kbps · channel 76
+┌────────────────────────────▼────────────────────────────────┐
+│                    RECEIVER NODE (Arduino)                  │
+│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐  │
+│  │ NRF24L01 RX  │  │ Frame parser │  │ LCD + Servo +     │  │
+│  │ 32 bytes     │  │ + decision   │  │ LEDs + Buzzer     │  │
+│  └──────┬───────┘  └──────┬───────┘  └───────────────────┘  │
+│         │                 └─► SD card  TRAMES.TXT           │
+│         └─► USB serial (115200 baud)                        │
+└────────────────────────────┬────────────────────────────────┘
+                             │ sys lines: SYSTEM_START, SD_READY, NRF_READY,
+                             │ NRF|<frame>, FILE|name|size, CHUNK|hex, SD_END
+┌────────────────────────────▼────────────────────────────────┐
+│                 PC (Flask + pyserial, port 5000)            │
+│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐  │
+│  │ Serial worker│  │ Parser +     │  │ REST API + pages  │  │
+│  │ auto-reconnect│ │ state store  │  │ /  /debug  /api/* │  │
+│  └──────┬───────┘  └──────┬───────┘  └───────────────────┘  │
+│         └─────────────────┴─► storage/ (snapshots, .json)   │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🔌 Hardware Setup
+## 🛠️ Tech Stack
 
-| Component | Pin |
-|-----------|-----|
-| SD card CS | D4 |
-| NRF24L01 CE | D7 |
-| NRF24L01 CSN | D8 |
-| SPI MOSI | D11 |
-| SPI MISO | D12 |
-| SPI SCK | D13 |
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| **Sender MCU** | Arduino Uno (AVR) | Colour and temperature detection, radio TX |
+| **Receiver MCU** | Arduino Uno (AVR) | Radio RX, sorting, LCD, SD logging |
+| **Radio** | NRF24L01 (RF24 library) | 2.4 GHz wireless link between boards |
+| **Colour sensor** | Adafruit TCS34725 | RGB + clear light reading |
+| **Temperature sensor** | DS1621 | I2C temperature reading |
+| **Storage** | SD card module (SPI) | On-board log (`TRAMES.TXT`) |
+| **Outputs** | 16×2 I2C LCD, servo, LEDs, buzzer | Status and sorting |
+| **Backend** | Python 3.10+ · Flask 3 · pyserial | Serial reader, REST API, dashboard |
+| **Frontend** | HTML, CSS, vanilla JS, hand-drawn SVG charts | Live dashboard and debug console |
+| **Storage (PC)** | JSON + text files in `storage/` | Detection history and SD snapshots |
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Arduino
+### Prerequisites
+- **Arduino IDE** with the libraries: `RF24`, `Adafruit TCS34725`, `LiquidCrystal_I2C`, `Servo`, `DigitalIO`
+- **Python** 3.10 or later
+- **Two Arduino Uno boards** with the sensors and modules wired as below
 
-1. Open `arduino_receiver.ino` in the Arduino IDE.
-2. Check the wiring against the table above.
-3. Upload the sketch.
-4. **Close the Arduino Serial Monitor.** The COM port can only be used by one app at a time.
+### 1. Clone and install
+```bash
+git clone https://github.com/mohamederg25/ESPRIT-PROJET-BUS.git
+cd ESPRIT-PROJET-BUS
 
-### 2. PC
+pip install -r requirements.txt
+```
 
-1. Install **Python 3.10 or later**.
-2. Install the dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Open `app.py` and set your Arduino port:
+### 2. Wire the boards
+
+**Sender node**
+
+| Module | Pin |
+|--------|-----|
+| TCS34725 | SDA, SCL (I2C) |
+| DS1621 | SDA, SCL (I2C, address 0x48) |
+| NRF24L01 | CE = D7, CSN = D8, MOSI = D11, MISO = D12, SCK = D13 |
+
+**Receiver node**
+
+| Module | Pin |
+|--------|-----|
+| SD card | CS = D4 |
+| NRF24L01 | CE = D7, CSN = D8 |
+| Servo | D6 |
+| Green LED | D2 |
+| Red LED | D3 |
+| Buzzer | D5 |
+| LCD 16×2 | I2C, address 0x27 |
+| SPI MOSI / MISO / SCK | D11 / D12 / D13 |
+
+### 3. Upload the sketches
+1. Open `arduino_sender/arduino_sender.ino` in Arduino IDE and upload it to the **sender** board.
+2. Open `arduino_receiver/arduino_receiver.ino` and upload it to the **receiver** board.
+3. Keep both boards on the same radio settings: channel 76, 250 kbps, address `00001`.
+4. Close the Arduino Serial Monitor. Only one app can use the COM port.
+
+### 4. Start the dashboard
+1. Open `app.py` and set your receiver port:
    ```python
-   SERIAL_PORT = "COM5"  # change to your port
+   SERIAL_PORT = "COM4"  # change to your port
    ```
-4. Start the app:
+   Baud rate must stay `115200` for the receiver.
+2. Run:
    ```bash
    python app.py
    ```
-5. Open **http://127.0.0.1:5000**
+3. Open **http://127.0.0.1:5000** 🎉
 
-### Expected terminal output
+### 🧪 Testing without the radio
+Use the **Send test frame** box on the `/debug` page. It writes a frame to the open serial port:
 
 ```text
-[APP] Starting Flask dashboard on http://127.0.0.1:5000
-[APP] Storage directory: C:\...\project web\storage
-[SERIAL] Connected to COM5 @ 115200
-[SERIAL] SYSTEM_START
-[SERIAL] SD_READY
-[SERIAL] NRF_READY
-[SERIAL] SD_BEGIN
-[SERIAL] FILE|LOG.TXT|128
-[SERIAL] CHUNK|48656C6C6F...
-[SERIAL] FILE_END
-[SERIAL] SD_END
-[SERIAL] NRF|BUS:START
+<43,27.0,VERT,CONFORME>
 ```
+
+The receiver sketch treats it as a radio packet: it prints `NRF|<...>`, moves the servo, updates the LCD, and appends the frame to `TRAMES.TXT`. The dashboard updates within one second.
 
 ---
 
 ## 📡 Serial Protocol
 
-### Detection frame
-
+### Frames
 ```text
-<43,27.0,VERT,CONFORME>
+<id,temperature,color,status>
 ```
+Example: `<43,27.0,VERT,CONFORME>` (max 32 bytes, 4 fields).
 
-| Field | Example | Meaning |
-|-------|---------|---------|
-| `id` | `43` | Detection number |
-| `temperature` | `27.0` | Measured temperature |
-| `color` | `VERT` | Detected color |
-| `status` | `CONFORME` | Verdict |
+### System lines (Arduino → PC)
 
-Frames must fit in **32 bytes** (NRF24L01 payload limit).
+| Line | Meaning |
+|------|---------|
+| `SYSTEM_START` | Receiver booted |
+| `SD_READY` / `SD_ERROR` | SD card init result |
+| `NRF_READY` / `NRF_ERROR` | Radio init result |
+| `NRF|<frame>` | Frame received over radio or simulation |
+| `DECISION|<status>` | Parsed verdict |
+| `SD_BEGIN` / `SD_END` | Snapshot start and end |
+| `FILE|<name>|<size>` | A file is about to be sent |
+| `CHUNK|<hex>` | 32-byte hex chunk of the file |
+| `FILE_END` | File complete |
+| `INVALID_FRAME` | Bad frame format |
 
-### Serial messages
+### API endpoints
 
-| Message | Meaning |
-|---------|---------|
-| `SYSTEM_START` | Arduino booted |
-| `SD_READY` / `NRF_READY` | SD card and radio initialised |
-| `SD_BEGIN` / `SD_END` | Start and end of an SD snapshot |
-| `FILE\|<name>\|<size>` | Start of a file in the snapshot |
-| `CHUNK\|<hex>` | A piece of file data, hex-encoded |
-| `FILE_END` | End of the current file |
-| `NRF\|<frame>` | A frame received over the radio |
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/` | Live detection dashboard |
+| GET | `/debug` | Debug console |
+| GET | `/api/status` | Current system state |
+| GET | `/api/detections` | Detection history and file detections |
+| GET | `/api/debug` | Full debug snapshot |
+| POST | `/api/send` | Send a test frame over serial |
+| GET | `/api/file/<name>` | Text preview and parsed data of a stored file |
+| GET | `/download/<name>` | Download a stored snapshot |
 
 ---
 
-## 🧪 Testing Without the Radio
+## 📖 Scripts Reference
 
-The debug console has a **Send test frame** box. It writes a bare frame to the open serial port:
-
-```text
-<43,27.0,VERT,CONFORME>
-```
-
-The receiver sketch's `simulateNRF()` treats it as a radio packet. It echoes `NRF|<...>` back, updates the LCD and servo, and appends the frame to the SD log. The detection board updates within a second.
-
-- Frames use the 4-field format `id,temperature,color,status` and must fit in 32 bytes.
-- The serial link must be connected. The send button stays disabled while the port is offline.
-- The sample buttons fill the box with a valid conforme or non-conforme frame.
+| Command | Action |
+|---------|--------|
+| `pip install -r requirements.txt` | Install Flask and pyserial |
+| `python app.py` | Start the dashboard on port 5000 |
+| `python app.py` (with wrong port) | Serial worker retries every 2 seconds |
 
 ---
 
-## 🛠️ Troubleshooting
-
-If the port is wrong or busy, you will see:
+## 📁 Project Structure
 
 ```text
-[SERIAL] Connection error: could not open port 'COM5': ... Retrying in 2s...
+ESPRIT-PROJET-BUS/
+├── arduino_sender/
+│   └── arduino_sender.ino      # Sender: colour + temperature + radio TX
+├── arduino_receiver/
+│   └── arduino_receiver.ino    # Receiver: radio RX, servo, LCD, SD, serial
+├── templates/
+│   ├── base.html               # Shared layout, theme system and styles
+│   ├── index.html              # Live detection dashboard (/)
+│   └── debug.html              # Debug console (/debug)
+├── storage/
+│   ├── detections.json         # Persistent detection history (last 500)
+│   └── *.TXT / *.CSV           # Snapshots received from the SD card
+├── app.py                      # Flask backend + serial worker
+├── requirements.txt            # Python dependencies
+└── README.md
 ```
-
-| Problem | Fix |
-|---------|-----|
-| Port busy or access denied | Close the Arduino Serial Monitor and any other program using the port |
-| Wrong port | Check the port in Arduino IDE under Tools > Port, then update `SERIAL_PORT` in `app.py` |
-| No data on the dashboard | Check that the sketch is uploaded and the baud rate is 115200 |
-| Send button disabled | The serial link is offline. Check the terminal for connection errors |
-
----
-
-## ⚠️ Notes & Limitations
-
-- Only SD **root-directory** files are scanned.
-- NRF reception is paused while an SD snapshot is being transferred.
-- `storage/` is temporary local storage on the PC. Files with the same name are overwritten on the next snapshot.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [x] Serial protocol with SD snapshots and NRF frames
-- [x] Detection board and debug console
-- [x] Persistent history and light/dark themes
-- [ ] Scan SD subdirectories
-- [ ] CSV export of detection history
-- [ ] Buffer NRF frames during SD transfers
+- [x] Sender node with colour and temperature sensing
+- [x] NRF24L01 radio link between the two boards
+- [x] Receiver node with servo sorting, LCD, LEDs and buzzer
+- [x] SD card logging and periodic snapshots to the PC
+- [x] Live Flask dashboard and debug console
+- [x] Persistent detection history and test frame injection
+- [ ] Recursive SD folder scan
+- [ ] Export of detection history to CSV and PDF
+- [ ] Mobile layout for the dashboard
+- [ ] Automated tests for the frame parser
+
+---
+
+## 📝 Notes / Limitations
+
+- The receiver scans only SD root-directory files.
+- NRF reception is paused while an SD snapshot is transferred.
+- `storage/` is temporary local storage on the PC. A new snapshot with the same name overwrites the old file.
+- The detection history keeps the last 500 frames.
+- The sender serial port runs at 9600 baud. The receiver serial port runs at 115200 baud.
+
+---
+
+## 🤝 Contributing
+
+Contributions and suggestions are welcome.
+
+1. Fork the repository
+2. Create a branch: `git checkout -b feature/my-feature`
+3. Commit your changes: `git commit -m "Add my feature"`
+4. Push: `git push origin feature/my-feature`
+5. Open a Pull Request
 
 ---
 
 ## 📬 Contact
 
-Built by **YOUR NAME**
-📧 your.email@example.com
-🐙 [@your-github-username](https://github.com/your-github-username)
+<div align="center">
 
+**ESPRIT-PROJET-BUS** · Built with ❤️ for embedded systems learning
+
+📧 [mohamed.erguez@esprit.tn](mailto:mohamed.erguez@esprit.tn)
+🐙 [@mohamederg25](https://github.com/mohamederg25)
 📄 Released under the MIT License.
+
+⭐ *If you find this project useful, please give it a star!*
+
+</div>
