@@ -22,11 +22,11 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-**ESPRIT-PROJET-BUS** is an embedded sorting system built on two Arduino boards. A sender board reads the colour and temperature of each piece. A receiver board checks the result, sorts the piece with a servo, shows it on an LCD and logs the frame to an SD card. A Flask dashboard on the PC shows every detection in real time over USB serial.
+**♻️ Système de tri intelligent** is an embedded sorting system built on two Arduino boards. A sender board reads the colour and temperature of each piece. A receiver board checks the result, sorts the piece with a servo, shows it on an LCD and logs the frame to an SD card. A Flask dashboard on the PC shows every detection in real time over USB serial.
 
 > ⚡ **From sensor to screen: detect, classify, sort, log and display — in one pipeline.**
 
-![ESPRIT-PROJET-BUS dashboard](docs/screenshot.png)
+
 
 [✨ Features](#-features) • [🏗️ Architecture](#️-architecture) • [🛠️ Tech Stack](#️-tech-stack) • [🚀 Quick Start](#-quick-start) • [📡 Protocol](#-serial-protocol) • [📁 Structure](#-project-structure) • [🗺️ Roadmap](#️-roadmap) • [🤝 Contact](#-contact)
 
